@@ -1,33 +1,43 @@
-# tkdai-dsh-plugins
+# dsh-plugins
 
-tkdai 的个人 DSH 插件仓库。每个插件是一个独立可安装包（`dsh.bundle.patch` +
-`dsh.client` 双半区），安装方式与 dsh-web-ui 系列插件一致。
+Community plugin collection for **DSH (DeepSeek Harness) Web GUI**. Every plugin is a
+standalone installable package following the dsh-web-ui plugin convention
+(`dsh.bundle.patch` + `dsh.client` dual half), hot-pluggable without any dsh
+source changes.
 
-## 插件
+DSH (DeepSeek Harness) Web GUI 社区插件集合。每个插件都是符合 dsh-web-ui 插件约定的
+独立可安装包（`dsh.bundle.patch` + `dsh.client` 双半区），热插拔安装，无需修改
+DSH 源码。
 
-| 包 | 说明 |
+## Plugins
+
+| Package | Description |
 | --- | --- |
-| `packages/dsh-lmstudio-vision` | 本地 LM Studio 视觉识别：`lmstudio_vision` / `lmstudio_clipboard` / `lmstudio_models` 工具 + 设置页「LM Studio 视觉识别」面板，首选 google/gemma-4-31b-qat |
+| [`packages/dsh-lmstudio-vision`](packages/dsh-lmstudio-vision) | Local LM Studio vision recognition: `lmstudio_vision` / `lmstudio_clipboard` / `lmstudio_models` agent tools + a「LM Studio 视觉识别」settings panel; prefers google/gemma-4-31b-qat |
 
-## 构建
+## Build
 
 ```
 pnpm install
 pnpm build
 ```
 
-## 安装到 DSH profile
+## Install into a DSH profile
 
 ```
-dsh plugin --profile web add link:C:/Users/tkdai/tkdai-dsh-plugins/packages/dsh-lmstudio-vision
+dsh plugin --profile web add link:<path-to-this-repo>/packages/dsh-lmstudio-vision
 ```
 
-然后重启 DSH 并刷新页面。`dsh plugin` 会自动把包名加入
-`dsh.profile.bundles`（插件包声明了 `dsh.bundle`）。
+Then restart DSH (`dsh web`) and refresh the page. `dsh plugin` appends the package
+to `dsh.profile.bundles` automatically (plugin packages declare `dsh.bundle`).
 
-## 结构
+## Repository layout
 
-- `packages/<name>/src/index.ts` — host 半区入口（运行在 DSH host 进程）
-- `packages/<name>/src/client/` — browser 半区（设置页面板等）
-- `packages/<name>/cordis.patch.yml` — bundle patch 插件行
-- `shared/tsdown.client.ts` — 共享构建预设（沿用 dsh-web-ui 的 clientBundle 约定）
+- `packages/<name>/src/index.ts` — host half (runs in the DSH host process)
+- `packages/<name>/src/client/` — browser half (settings panels, DOM surfaces)
+- `packages/<name>/cordis.patch.yml` — bundle patch plugin row
+- `shared/tsdown.client.ts` — shared build preset (follows the dsh-web-ui `clientBundle` convention)
+
+## License
+
+[BSD-3-Clause](LICENSE)

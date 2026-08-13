@@ -19,18 +19,18 @@
 
 ## 安装
 
-本仓库是插件 monorepo（tkdai-dsh-plugins），`packages/dsh-lmstudio-vision`
-即插件包。构建后安装到 DSH profile：
+本插件包位于 dsh-plugins monorepo 的 `packages/dsh-lmstudio-vision`。构建后
+安装到 DSH profile：
 
 ```
 pnpm build
-dsh plugin --profile web add link:<本仓库绝对路径>/packages/dsh-lmstudio-vision
+dsh plugin --profile web add link:<仓库绝对路径>/packages/dsh-lmstudio-vision
 ```
 
-例如本机：
+例如（把路径换成你自己的 clone 位置）：
 
 ```
-dsh plugin --profile web add link:C:/Users/tkdai/tkdai-dsh-plugins/packages/dsh-lmstudio-vision
+dsh plugin --profile web add link:~/code/dsh-plugins/packages/dsh-lmstudio-vision
 ```
 
 重启 DSH（`dsh web`）并刷新页面即可。`dsh plugin` 会自动把包名加入

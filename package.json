@@ -1,8 +1,8 @@
 {
-  "name": "tkdai-dsh-plugins",
+  "name": "dsh-plugins",
   "version": "0.1.0",
   "private": true,
-  "description": "tkdai 的个人 DSH 插件仓库：dsh-lmstudio-vision（本地 LM Studio 视觉识别）等。每个插件是符合 dsh-web-ui 插件约定的独立可安装包（dsh.bundle patch + dsh.client 双半区）。",
+  "description": "DSH (DeepSeek Harness) 社区插件集合：dsh-lmstudio-vision（本地 LM Studio 视觉识别）等。每个插件是符合 dsh-web-ui 插件约定的独立可安装包（dsh.bundle patch + dsh.client 双半区）。",
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck"
@@ -10,5 +10,6 @@
   "devDependencies": {
     "lightningcss": "^1.32.0",
     "tsdown": "^0.22.2"
-  }
+  },
+  "license": "BSD-3-Clause"
 }
