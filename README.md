@@ -1,42 +1,70 @@
-# dsh-plugins
+# dsh-vision-LMstudio
 
-Community plugin collection for **DSH (DeepSeek Harness) Web GUI**. Every plugin is a
-standalone installable package following the dsh-web-ui plugin convention
-(`dsh.bundle.patch` + `dsh.client` dual half), hot-pluggable without any dsh
-source changes.
+Local LM Studio vision recognition plugin for **DSH (DeepSeek Harness) Web GUI** —
+recognize, describe, and OCR local images or clipboard screenshots with a local
+vision model. All inference happens on your own machine; images never leave it.
 
-DSH (DeepSeek Harness) Web GUI 社区插件集合。每个插件都是符合 dsh-web-ui 插件约定的
-独立可安装包（`dsh.bundle.patch` + `dsh.client` 双半区），热插拔安装，无需修改
-DSH 源码。
+本插件为 DSH（DeepSeek Harness）Web GUI 提供本地 LM Studio 视觉识别能力：连接
+[LM Studio](https://lmstudio.ai/) 的 OpenAI 兼容接口（默认 `http://127.0.0.1:1234`），
+调用其视觉模型对本地图片与 Windows 剪贴板图片做识别、描述与 OCR，图片不出本机。
 
-## Plugins
+## Features
 
-| Package | Description |
-| --- | --- |
-| [`packages/dsh-lmstudio-vision`](packages/dsh-lmstudio-vision) | Local LM Studio vision recognition: `lmstudio_vision` / `lmstudio_clipboard` / `lmstudio_models` agent tools + a「LM Studio 视觉识别」settings panel; prefers google/gemma-4-31b-qat |
+- **Agent tools** (registered host-side, available in every session)
+  - `lmstudio_vision` — recognize a local image file by absolute path
+  - `lmstudio_clipboard` — recognize the current clipboard image (screenshot / copied image), no file path needed
+  - `lmstudio_models` — list loaded models with vision-capability labels
+- **Settings panel**：「设置 → LM Studio 视觉识别」— configure server URL / model / default
+  prompt / temperature / max tokens, refresh the model list, and one-click recognize a
+  local image or the clipboard
+- **Automatic model selection** — without an explicit `model`, picks
+  gemma-3/4 → other vision models → other non-embedding models in that order
+  (prefers `google/gemma-4-31b-qat` for accuracy; minicpm-class models are not recommended)
+- **Persistent config** — `~/.dsh/dsh-lmstudio-vision.json` (atomic writes), shared by the
+  panel and the agent tools
 
-## Build
+## Requirements
+
+- DSH (DeepSeek Harness) with the web profile
+- [LM Studio](https://lmstudio.ai/) with a vision model loaded and the local server started
+  (Developer → Start Server, default port 1234)
+- Windows for the clipboard tool (uses Windows PowerShell 5.1 `Get-Clipboard -Format Image`)
+
+## Install
 
 ```
 pnpm install
 pnpm build
-```
-
-## Install into a DSH profile
-
-```
 dsh plugin --profile web add link:<path-to-this-repo>/packages/dsh-lmstudio-vision
 ```
 
 Then restart DSH (`dsh web`) and refresh the page. `dsh plugin` appends the package
-to `dsh.profile.bundles` automatically (plugin packages declare `dsh.bundle`).
+to `dsh.profile.bundles` automatically (the package declares `dsh.bundle`).
+
+安装后重启 DSH 并刷新页面：设置页出现「LM Studio 视觉识别」面板，三个 agent 工具随宿主
+常驻，任何会话都可用。
+
+## Configuration
+
+Configurable from the settings panel or by editing `~/.dsh/dsh-lmstudio-vision.json`:
+
+```json
+{
+  "baseUrl": "http://127.0.0.1:1234",
+  "model": "",
+  "prompt": "请详细描述这张图片的内容。",
+  "temperature": 0.2,
+  "maxTokens": 1024
+}
+```
 
 ## Repository layout
 
-- `packages/<name>/src/index.ts` — host half (runs in the DSH host process)
-- `packages/<name>/src/client/` — browser half (settings panels, DOM surfaces)
-- `packages/<name>/cordis.patch.yml` — bundle patch plugin row
-- `shared/tsdown.client.ts` — shared build preset (follows the dsh-web-ui `clientBundle` convention)
+- `packages/dsh-lmstudio-vision/src/index.ts` — host half: LM Studio engine, API routes,
+  agent tools, system-prompt announcement
+- `packages/dsh-lmstudio-vision/src/client/` — browser half: the settings panel
+- `packages/dsh-lmstudio-vision/cordis.patch.yml` — bundle patch plugin row
+- `shared/tsdown.client.ts` — build preset (follows the dsh-web-ui `clientBundle` convention)
 
 ## License
 
