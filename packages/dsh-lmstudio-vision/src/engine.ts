@@ -61,7 +61,6 @@ export function pickVisionModel(models: string[]): string | undefined {
     ?? models.find(m => STRONG_VISION.test(m))
     ?? models.find(m => MAYBE_VISION.test(m) && !NON_VISION.test(m))
     ?? models.find(m => !NON_VISION.test(m))
-    ?? models[0]
 }
 
 /** Vision classification label for one model id (empty string = unclassified). */
@@ -132,13 +131,14 @@ export class LmStudioEngine {
     const models = await this.listModels()
     if (models.length === 0) throw new Error('LM Studio 服务器未返回任何已加载模型')
     const model = pickVisionModel(models.map(m => m.id))
-    if (model === undefined) throw new Error('LM Studio 未加载任何模型')
+    if (model === undefined) {
+      throw new Error('LM Studio 未加载任何视觉模型（请在 LM Studio 中加载一个视觉模型，如 google/gemma-4-31b-qat）')
+    }
     return model
   }
 
-  /** Run one image chat completion. */
-  async recognize(input: RecognizeInput): Promise<RecognizeResult> {
-    const model = await this.resolveModel(input.model)
+  /** One raw chat round-trip (no empty-content policy — see recognize). */
+  private async chatOnce(model: string, input: RecognizeInput): Promise<{ content: unknown; reasoning: string; model: string }> {
     const body = {
       model,
       temperature: input.temperature,
@@ -169,12 +169,36 @@ export class LmStudioEngine {
       try { detail = await response.text() } catch { /* body read is best-effort */ }
       throw new Error(`LM Studio 返回 HTTP ${response.status}${detail !== '' ? ': ' + detail.slice(0, 400) : ''}`)
     }
-    const payload = await response.json() as { choices?: { message?: { content?: unknown } }[]; model?: unknown }
-    const content = payload.choices?.[0]?.message?.content
-    const text = messageText(content)
-    if (text.trim() === '') {
-      throw new Error('LM Studio 响应中没有文本内容（模型可能未加载或不是视觉模型）')
+    const payload = await response.json() as {
+      choices?: { message?: { content?: unknown; reasoning_content?: unknown } }[]
+      model?: unknown
     }
-    return { text, model: typeof payload.model === 'string' ? payload.model : model }
+    const message = payload.choices?.[0]?.message
+    const reasoning = typeof message?.reasoning_content === 'string' ? message.reasoning_content : ''
+    return {
+      content: message?.content,
+      reasoning,
+      model: typeof payload.model === 'string' ? payload.model : model,
+    }
+  }
+
+  /**
+   * Run one image chat completion. Thinking models (e.g. minicpm-v-4.6-thinking)
+   * occasionally return an empty `content` with the whole answer in
+   * `reasoning_content`, so an empty first answer gets one retry and then falls
+   * back to the reasoning text before failing.
+   */
+  async recognize(input: RecognizeInput): Promise<RecognizeResult> {
+    const model = await this.resolveModel(input.model)
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const chat = await this.chatOnce(model, input)
+      const text = messageText(chat.content)
+      if (text.trim() !== '') return { text, model: chat.model }
+      if (attempt === 1 && chat.reasoning.trim() !== '') {
+        return { text: chat.reasoning.trim(), model: chat.model }
+      }
+      await new Promise(resolve => setTimeout(resolve, 2000))
+    }
+    throw new Error('LM Studio 响应中没有文本内容（模型可能未加载或不是视觉模型；可在设置面板把模型指定为 google/gemma-4-31b-qat 后重试）')
   }
 }
