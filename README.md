@@ -1,25 +1,24 @@
 # dsh-vision-LMstudio
 
-Local LM Studio vision recognition plugin for **DSH (DeepSeek Harness) Web GUI** —
+English | [中文](README.zh.md)
+
+Local LM Studio vision recognition plugin for the **DSH (DeepSeek Harness) Web GUI** —
 recognize, describe, and OCR local images or clipboard screenshots with a local
 vision model. All inference happens on your own machine; images never leave it.
-
-本插件为 DSH（DeepSeek Harness）Web GUI 提供本地 LM Studio 视觉识别能力：连接
-[LM Studio](https://lmstudio.ai/) 的 OpenAI 兼容接口（默认 `http://127.0.0.1:1234`），
-调用其视觉模型对本地图片与 Windows 剪贴板图片做识别、描述与 OCR，图片不出本机。
 
 ## Features
 
 - **Agent tools** (registered host-side, available in every session)
   - `lmstudio_vision` — recognize a local image file by absolute path
   - `lmstudio_clipboard` — recognize the current clipboard image (screenshot / copied image), no file path needed
-  - `lmstudio_models` — list loaded models with vision-capability labels
-- **Settings panel**：「设置 → LM Studio 视觉识别」— configure server URL / model / default
+  - `lmstudio_models` — list loaded models and mark the most recently loaded one (the auto-selected one)
+- **Settings panel**: "Settings → LM Studio Vision" — configure server URL / model / default
   prompt / temperature / max tokens, refresh the model list, and one-click recognize a
   local image or the clipboard
-- **Automatic model selection** — without an explicit `model`, picks
-  gemma-3/4 → other vision models → other non-embedding models in that order
-  (prefers `google/gemma-4-31b-qat` for accuracy; minicpm-class models are not recommended)
+- **Automatic model selection** — without an explicit `model`, the most recently loaded
+  model is used (the first entry of the server's model list; the native `/api/v0/models`
+  endpoint is filtered by `state`, so models that are JIT-visible but not loaded never
+  get picked). No specific model is preset.
 - **Persistent config** — `~/.dsh/dsh-lmstudio-vision.json` (atomic writes), shared by the
   panel and the agent tools
 
@@ -41,9 +40,6 @@ dsh plugin --profile web add link:<path-to-this-repo>/packages/dsh-lmstudio-visi
 Then restart DSH (`dsh web`) and refresh the page. `dsh plugin` appends the package
 to `dsh.profile.bundles` automatically (the package declares `dsh.bundle`).
 
-安装后重启 DSH 并刷新页面：设置页出现「LM Studio 视觉识别」面板，三个 agent 工具随宿主
-常驻，任何会话都可用。
-
 ## Configuration
 
 Configurable from the settings panel or by editing `~/.dsh/dsh-lmstudio-vision.json`:
@@ -52,11 +48,14 @@ Configurable from the settings panel or by editing `~/.dsh/dsh-lmstudio-vision.j
 {
   "baseUrl": "http://127.0.0.1:1234",
   "model": "",
-  "prompt": "请详细描述这张图片的内容。",
+  "prompt": "Describe this image in detail.",
   "temperature": 0.2,
   "maxTokens": 1024
 }
 ```
+
+Leave `model` empty to auto-select the most recently loaded model, or set an
+explicit model id to override it.
 
 ## Repository layout
 
