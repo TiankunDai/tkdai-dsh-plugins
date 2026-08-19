@@ -1,20 +1,11 @@
 /**
  * The LM Studio OpenAI-compatible client: model listing and image chat
  * completion. Pure fetch against the configured base URL; no cordis deps.
- * Vision-model preference: gemma-3/4 first (user-validated accuracy), then
- * other known vision models, then anything non-embedding.
+ * Auto model selection: no preset model — the most recently loaded model
+ * wins (the first loaded entry in the server's native /api/v0/models list).
  */
 
 import type { LmStudioConfig } from './config.ts'
-
-/** Preferred vision families (gemma-3/4 — e.g. google/gemma-4-31b-qat). */
-const PREFERRED_VISION = /(gemma[-_ ]?[34])/i
-/** Known vision model name hints. */
-const STRONG_VISION = /(minicpm|llava|internvl|cogvlm|moondream|pixtral|phi-3\.5-vision|florence|glm-?4v|qwen[0-9.\-]*vl|vision|vl)/i
-/** Maybe-vision families (text variants exist). */
-const MAYBE_VISION = /(gemma|gpt-4o|claude|llama|qwen)/i
-/** Definitely not vision-capable. */
-const NON_VISION = /(embedding|embed|rerank|tts|whisper|audio|speech)/i
 
 /** One advertised model with its vision classification label. */
 export interface ModelEntry {
@@ -54,22 +45,25 @@ function apiBase(baseUrl: string, suffix: string): string {
   return base + '/v1' + suffix
 }
 
-/** Pick the best vision model among the loaded ids, or undefined. */
-export function pickVisionModel(models: string[]): string | undefined {
-  if (models.length === 0) return undefined
-  return models.find(m => PREFERRED_VISION.test(m))
-    ?? models.find(m => STRONG_VISION.test(m))
-    ?? models.find(m => MAYBE_VISION.test(m) && !NON_VISION.test(m))
-    ?? models.find(m => !NON_VISION.test(m))
+/** Native model-list URL: <server root>/api/v0/models (a trailing /v1 is stripped). */
+function nativeModelsUrl(baseUrl: string): string {
+  return String(baseUrl).replace(/\/+$/, '').replace(/\/v1$/i, '') + '/api/v0/models'
 }
 
-/** Vision classification label for one model id (empty string = unclassified). */
-export function modelLabel(id: string): string {
-  if (PREFERRED_VISION.test(id)) return '[首选视觉模型]'
-  if (STRONG_VISION.test(id)) return '[推荐视觉模型]'
-  if (MAYBE_VISION.test(id) && !NON_VISION.test(id)) return '[可能是视觉模型]'
-  if (NON_VISION.test(id)) return '[非视觉模型]'
-  return ''
+/**
+ * Auto-pick: the most recently loaded model. LM Studio lists loaded models
+ * newest-first, so that is the first entry of the list.
+ */
+export function pickVisionModel(models: string[]): string | undefined {
+  return models.length === 0 ? undefined : models[0]
+}
+
+/**
+ * Display label for one model entry. The first entry is the most recently
+ * loaded model and therefore the auto-selected one (empty string otherwise).
+ */
+export function modelLabel(index: number): string {
+  return index === 0 ? '[最后加载 · 自动选择]' : ''
 }
 
 /** Binary → base64 without Buffer-to-string spread blowups (chunked). */
@@ -105,22 +99,47 @@ export class LmStudioEngine {
     this.getConfig = getConfig
   }
 
-  /** Advertised models with vision labels (friendly offline error). */
+  /**
+   * Currently loaded models, newest-loaded first (friendly offline error).
+   * The native /api/v0/models endpoint reports per-model state, so models that
+   * are merely JIT-visible on disk are excluded; servers without that endpoint
+   * fall back to the OpenAI-compatible /v1/models list.
+   */
   async listModels(baseUrl?: string): Promise<ModelEntry[]> {
     const base = baseUrl ?? this.getConfig().baseUrl
     let response: Response
     try {
-      response = await fetch(apiBase(base, '/models'), { signal: AbortSignal.timeout(15000) })
+      response = await fetch(nativeModelsUrl(base), { signal: AbortSignal.timeout(15000) })
     } catch (error) {
       throw new Error('无法连接本地 LM Studio 服务器，请确认已启动本地服务 (Developer 页 → Start Server，默认端口 1234)：'
         + (error instanceof Error ? error.message : String(error)))
     }
-    if (!response.ok) throw new Error(`获取模型列表失败: HTTP ${response.status}`)
-    const body = await response.json() as { data?: { id?: unknown }[] }
-    const ids = (body.data ?? [])
-      .map(entry => typeof entry.id === 'string' ? entry.id : '')
-      .filter(Boolean)
-    return ids.map(id => ({ id, label: modelLabel(id) }))
+    let ids: string[] | undefined
+    if (response.ok) {
+      const body = await response.json() as { data?: { id?: unknown; state?: unknown }[] }
+      if (Array.isArray(body.data)) {
+        ids = body.data
+          .filter(entry => entry.state === 'loaded' && typeof entry.id === 'string' && entry.id !== '')
+          .map(entry => entry.id as string)
+      }
+    }
+    if (ids === undefined) {
+      // Older LM Studio (< 0.3.16) has no native list endpoint: fall back to
+      // the OpenAI-compatible list (loaded models come newest-first there).
+      let openaiResponse: Response
+      try {
+        openaiResponse = await fetch(apiBase(base, '/models'), { signal: AbortSignal.timeout(15000) })
+      } catch (error) {
+        throw new Error('无法连接本地 LM Studio 服务器，请确认已启动本地服务 (Developer 页 → Start Server，默认端口 1234)：'
+          + (error instanceof Error ? error.message : String(error)))
+      }
+      if (!openaiResponse.ok) throw new Error(`获取模型列表失败: HTTP ${openaiResponse.status}`)
+      const openaiBody = await openaiResponse.json() as { data?: { id?: unknown }[] }
+      ids = (openaiBody.data ?? [])
+        .map(entry => typeof entry.id === 'string' ? entry.id : '')
+        .filter(Boolean)
+    }
+    return ids.map((id, index) => ({ id, label: modelLabel(index) }))
   }
 
   /** Resolve the model for one call: explicit arg > configured > auto-pick. */
@@ -129,11 +148,9 @@ export class LmStudioEngine {
     const configured = this.getConfig().model.trim()
     if (configured !== '') return configured
     const models = await this.listModels()
-    if (models.length === 0) throw new Error('LM Studio 服务器未返回任何已加载模型')
+    if (models.length === 0) throw new Error('LM Studio 当前没有已加载的模型（请先在 LM Studio 中加载一个视觉模型）')
     const model = pickVisionModel(models.map(m => m.id))
-    if (model === undefined) {
-      throw new Error('LM Studio 未加载任何视觉模型（请在 LM Studio 中加载一个视觉模型，如 google/gemma-4-31b-qat）')
-    }
+    if (model === undefined) throw new Error('LM Studio 当前没有已加载的模型')
     return model
   }
 
@@ -199,6 +216,6 @@ export class LmStudioEngine {
       }
       await new Promise(resolve => setTimeout(resolve, 2000))
     }
-    throw new Error('LM Studio 响应中没有文本内容（模型可能未加载或不是视觉模型；可在设置面板把模型指定为 google/gemma-4-31b-qat 后重试）')
+    throw new Error('LM Studio 响应中没有文本内容（模型可能未加载或不是视觉模型；可在设置面板手动指定模型后重试）')
   }
 }

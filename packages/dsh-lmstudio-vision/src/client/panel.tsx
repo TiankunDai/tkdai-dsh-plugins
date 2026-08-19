@@ -133,12 +133,12 @@ export function Panel() {
     <div className={css.panel}>
       <h3>LM Studio 视觉识别</h3>
       <p className={css.hint}>
-        需要 LM Studio 已启动本地服务 (Developer 页 → Start Server，默认端口 1234) 并加载视觉模型
-        （推荐 google/gemma-4-31b-qat）。保存后的配置会持久化，lmstudio_vision / lmstudio_clipboard
+        需要 LM Studio 已启动本地服务 (Developer 页 → Start Server，默认端口 1234) 并加载视觉模型。
+        省略模型时自动使用最后加载的模型；保存后的配置会持久化，lmstudio_vision / lmstudio_clipboard
         工具也会使用这些默认值。
       </p>
       <Field label="服务地址" value={baseUrl} onChange={setBaseUrl} placeholder="http://127.0.0.1:1234" />
-      <Field label="模型 (留空自动)" value={model} onChange={setModel} placeholder="留空时优先选择 gemma 视觉模型" />
+      <Field label="模型 (留空自动)" value={model} onChange={setModel} placeholder="留空时自动使用最后加载的模型" />
       <Field label="默认提示词" value={prompt} onChange={setPrompt} />
       <div className={css.row}>
         <Field label="温度" value={temperature} onChange={setTemperature} numeric step="0.1" min="0" max="2" />

@@ -119,11 +119,11 @@ export async function recognizeClipboardImage(
 export function makeVisionTool(engine: LmStudioEngine, getConfig: () => LmStudioConfig) {
   return defineTool({
     name: 'lmstudio_vision',
-    description: '调用本地 LM Studio 服务器的视觉模型对本地图片进行视觉识别、内容描述或 OCR 文字提取。需要 LM Studio 已启动本地服务 (Developer 页 → Local Server, 默认 http://127.0.0.1:1234) 并且已加载一个视觉模型 (推荐 google/gemma-4-31b-qat, 精度较高; minicpm 系列精度较差不推荐)。imagePath 必须是本机文件系统上的绝对路径; 省略 model 时会自动优先选择已加载的 gemma 视觉模型。',
+    description: '调用本地 LM Studio 服务器的视觉模型对本地图片进行视觉识别、内容描述或 OCR 文字提取。需要 LM Studio 已启动本地服务 (Developer 页 → Local Server, 默认 http://127.0.0.1:1234) 并且已加载一个视觉模型。imagePath 必须是本机文件系统上的绝对路径; 省略 model 时自动使用当前已加载模型中最后加载的那个。',
     parameters: {
       imagePath: { type: 'string', required: true, description: '本地图片文件的绝对路径, 如 D:\\images\\photo.jpg' },
       prompt: { type: 'string', description: '识别/描述指令, 默认 "请详细描述这张图片的内容。"; 需要 OCR 时可写 "提取图片中的所有文字"' },
-      model: { type: 'string', description: 'LM Studio 模型 ID (推荐 google/gemma-4-31b-qat); 省略时自动从已加载模型中选择视觉模型' },
+      model: { type: 'string', description: 'LM Studio 模型 ID; 省略时自动使用最后加载的模型' },
       baseUrl: { type: 'string', description: 'LM Studio OpenAI 兼容服务地址, 默认 http://127.0.0.1:1234' },
       temperature: { type: 'number', description: '采样温度 0~2, 默认 0.2' },
       maxTokens: { type: 'number', description: '最大生成 token 数, 默认 1024' },
@@ -152,10 +152,10 @@ export function makeVisionTool(engine: LmStudioEngine, getConfig: () => LmStudio
 export function makeClipboardTool(engine: LmStudioEngine, getConfig: () => LmStudioConfig) {
   return defineTool({
     name: 'lmstudio_clipboard',
-    description: '读取 Windows 剪贴板中当前的图片 (用户截图或复制图片后), 直接调用本地 LM Studio 的视觉模型进行识别, 无需提供文件路径。需要 LM Studio 已启动本地服务并加载视觉模型 (推荐 google/gemma-4-31b-qat); 剪贴板中没有图片时会返回错误。',
+    description: '读取 Windows 剪贴板中当前的图片 (用户截图或复制图片后), 直接调用本地 LM Studio 的视觉模型进行识别, 无需提供文件路径。需要 LM Studio 已启动本地服务并加载视觉模型; 剪贴板中没有图片时会返回错误。',
     parameters: {
       prompt: { type: 'string', description: '识别/描述指令, 默认 "请详细描述这张图片的内容。"; 需要 OCR 时可写 "提取图片中的所有文字"' },
-      model: { type: 'string', description: 'LM Studio 模型 ID (推荐 google/gemma-4-31b-qat); 省略时自动从已加载模型中选择视觉模型' },
+      model: { type: 'string', description: 'LM Studio 模型 ID; 省略时自动使用最后加载的模型' },
       baseUrl: { type: 'string', description: 'LM Studio OpenAI 兼容服务地址, 默认 http://127.0.0.1:1234' },
       temperature: { type: 'number', description: '采样温度 0~2, 默认 0.2' },
       maxTokens: { type: 'number', description: '最大生成 token 数, 默认 1024' },
@@ -185,7 +185,7 @@ export function makeClipboardTool(engine: LmStudioEngine, getConfig: () => LmStu
 export function makeModelsTool(engine: LmStudioEngine, getConfig: () => LmStudioConfig) {
   return defineTool({
     name: 'lmstudio_models',
-    description: '列出本地 LM Studio 服务器当前已加载的模型 ID, 并标注哪些是首选/推荐/可能的视觉模型, 供 lmstudio_vision 与 lmstudio_clipboard 选择。',
+    description: '列出本地 LM Studio 服务器当前已加载的模型 ID, 并标注最后加载的一个 (自动选择), 供 lmstudio_vision 与 lmstudio_clipboard 选择。',
     parameters: {
       baseUrl: { type: 'string', description: 'LM Studio OpenAI 兼容服务地址, 默认 http://127.0.0.1:1234' },
     },
@@ -212,14 +212,14 @@ export function makeModelsTool(engine: LmStudioEngine, getConfig: () => LmStudio
         if (value.models.length === 0) return text('本地 LM Studio 未返回任何已加载模型（服务器可能未启动或尚未加载模型）')
         const lines = value.models.map(m => m.id + (m.label !== '' ? ` ${m.label}` : ''))
         return text('本地 LM Studio 已加载模型:\n' + lines.join('\n')
-          + '\n\n调用 lmstudio_vision / lmstudio_clipboard 时可用 model 参数指定模型, 省略时自动优先选择 gemma 视觉模型。')
+          + '\n\n调用 lmstudio_vision / lmstudio_clipboard 时可用 model 参数指定模型, 省略时自动使用最后加载的模型。')
       },
     },
     async execute(args) {
       const config = getConfig()
       const baseUrl = typeof args.baseUrl === 'string' && args.baseUrl.trim() !== '' ? args.baseUrl.trim() : config.baseUrl
       const models = await engine.listModels(baseUrl)
-      return { models: models.map(m => ({ id: m.id, label: modelLabel(m.id) })) }
+      return { models: models.map((m, index) => ({ id: m.id, label: modelLabel(index) })) }
     },
   })
 }

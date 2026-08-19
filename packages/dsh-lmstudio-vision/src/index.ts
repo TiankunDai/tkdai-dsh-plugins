@@ -27,7 +27,7 @@ export const inject = ['webServer', 'tools', 'systemPrompt']
 const SECTION_ORDER = 160
 
 /** Model-facing announcement: plugin presence, capabilities, and limits. */
-export const VISION_GUIDANCE = '本机已安装 dsh-lmstudio-vision 插件（本地 LM Studio 视觉识别）：设置页「LM Studio 视觉识别」面板可配置服务地址/模型并一键识别本地或剪贴板图片；配置存 ~/.dsh/dsh-lmstudio-vision.json。能力：lmstudio_vision 识别本地图片、lmstudio_clipboard 识别剪贴板图片（用户截图或复制图片后）、lmstudio_models 列出已加载模型并标注视觉模型；默认连接 http://127.0.0.1:1234，省略 model 时自动优先选择已加载的 gemma 视觉模型（google/gemma-4-31b-qat，精度较高；minicpm 系列精度较差不推荐）。需要 LM Studio 已启动本地服务（Developer 页 → Start Server）并加载视觉模型。用户提到「LM Studio / 本地视觉识别 / 识别剪贴板图片 / 识别本地图片」时即指本插件，请据此协作。'
+export const VISION_GUIDANCE = '本机已安装 dsh-lmstudio-vision 插件（本地 LM Studio 视觉识别）：设置页「LM Studio 视觉识别」面板可配置服务地址/模型并一键识别本地或剪贴板图片；配置存 ~/.dsh/dsh-lmstudio-vision.json。能力：lmstudio_vision 识别本地图片、lmstudio_clipboard 识别剪贴板图片（用户截图或复制图片后）、lmstudio_models 列出已加载模型并标注最后加载的一个；默认连接 http://127.0.0.1:1234，省略 model 时自动选择当前已加载模型中最后加载的那个（不预设任何具体模型）。需要 LM Studio 已启动本地服务（Developer 页 → Start Server）并加载视觉模型。用户提到「LM Studio / 本地视觉识别 / 识别剪贴板图片 / 识别本地图片」时即指本插件，请据此协作。'
 
 /**
  * Mount the engine, routes, tools, and announcement.

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-lmstudio-vision",
-  "description": "本地 LM Studio 视觉识别插件：连接 LM Studio OpenAI 兼容接口（默认 http://127.0.0.1:1234），用视觉模型（首选 google/gemma-4-31b-qat）识别本地图片与剪贴板图片。agent 工具 lmstudio_vision / lmstudio_clipboard / lmstudio_models + 设置页「LM Studio 视觉识别」面板；配置持久化到 ~/.dsh/dsh-lmstudio-vision.json。Hot-pluggable — 挂载方式同 dsh-ssh：profile node_modules link + dsh.profile.bundles，无需修改 dsh 源码。",
+  "description": "本地 LM Studio 视觉识别插件：连接 LM Studio OpenAI 兼容接口（默认 http://127.0.0.1:1234），用视觉模型（自动使用最后加载的模型，不预设具体模型）识别本地图片与剪贴板图片。agent 工具 lmstudio_vision / lmstudio_clipboard / lmstudio_models + 设置页「LM Studio 视觉识别」面板；配置持久化到 ~/.dsh/dsh-lmstudio-vision.json。Hot-pluggable — 挂载方式同 dsh-ssh：profile node_modules link + dsh.profile.bundles，无需修改 dsh 源码。",
   "version": "0.1.0",
   "private": true,
   "type": "module",

@@ -18,7 +18,7 @@ export const DEFAULT_PROMPT = '请详细描述这张图片的内容。'
 export interface LmStudioConfig {
   /** LM Studio OpenAI-compatible base URL (no trailing slash). */
   baseUrl: string
-  /** Preferred model id; empty = auto-pick the best loaded vision model. */
+  /** Explicit model override; empty = auto-pick the most recently loaded model. */
   model: string
   /** Default prompt for recognition calls. */
   prompt: string

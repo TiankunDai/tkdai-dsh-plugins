@@ -1,21 +1,22 @@
 # dsh-lmstudio-vision — DSH Web GUI 本地 LM Studio 视觉识别插件
 
 连接本地 [LM Studio](https://lmstudio.ai/) 服务器的 OpenAI 兼容接口（默认
-`http://127.0.0.1:1234`），调用其视觉模型（首选 `google/gemma-4-31b-qat`，
-精度较高；minicpm 系列精度较差不推荐）对本地图片与 Windows 剪贴板图片做视觉
-识别、描述与 OCR。
+`http://127.0.0.1:1234`），调用其视觉模型对本地图片与 Windows 剪贴板图片做
+视觉识别、描述与 OCR。省略模型时自动使用当前已加载模型中最后加载的那个，
+不预设任何具体模型。
 
 ## 能力
 
 - **Agent 工具**（host 半区注册，任何会话可用）
   - `lmstudio_vision` — 识别本地图片文件（绝对路径）
   - `lmstudio_clipboard` — 读取剪贴板中的图片（截图 / 复制后）直接识别
-  - `lmstudio_models` — 列出已加载模型并标注首选/推荐视觉模型
+  - `lmstudio_models` — 列出已加载模型并标注最后加载的一个（自动选择）
 - **设置页面板**（browser 半区）：「设置 → LM Studio 视觉识别」
   配置服务地址 / 模型 / 默认提示词 / 温度 / 最大 Token，一键识别本地图片或
   剪贴板图片；配置持久化到 `~/.dsh/dsh-lmstudio-vision.json`
-- **模型自动选择**：省略 model 时按 gemma-3/4 → 其他视觉模型 → 其他非嵌入
-  模型的顺序自动挑选
+- **模型自动选择**：省略 model 时自动使用当前已加载模型中最后加载的那个
+  （即服务器模型列表的第一个；通过原生 /api/v0/models 按 state 过滤，只
+  取已加载模型，JIT 下未加载的模型不会混入），不预设任何具体模型
 
 ## 安装
 
